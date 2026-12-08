@@ -41,3 +41,33 @@ console.log('Alle Tests bestanden.');
   assert.deepStrictEqual(Object.keys(st.profile), ['mareike@example.de'], 'saubere Adresse statt Textbrei');
   console.log('HTML-Tests bestanden.');
 }
+
+// Echte interne Mail vom 08.12.2026 (Angela, Daten verfremdet): HTML-Tabelle, Text ohne Trenner
+{
+  const td = (k, v) => `<tr><td style="padding:6px 10px;color:#5d6678;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:6px 10px;font-size:14px">${v}</td></tr>`;
+  const html = '<table><tr><td><img src="https://cdn.shopify.com/dalino-kids-logo.png"></td></tr><tr><td><div>Intern · Eltern-Match</div><div>neues Profil von Angela</div></td></tr><tr><td><table><tr><td colspan="2">Neues Profil im Eltern-Match:</td></tr>'
+    + td('Name', 'Angela') + td('E-Mail', 'angela94@web.de') + td('Telefon', '0176 1234567') + td('Alter', '25–34') + td('Alter der Kinder', '1–3 Jahre, 4–6 Jahre') + td('Hobbys', 'Spazieren &amp; Natur')
+    + '</table></td></tr></table>';
+  const text = 'Intern · Eltern-MatchNeues Profil im Eltern-Match:NameAngelaE-Mailangela94@web.deTelefon0176 1234567Alter25–34';
+  const mk = (extra) => [{ json: Object.assign({ id: 'ang', subject: 'Eltern-Match: neues Profil von Angela', from: f(I), to: f(I), date: '2026-12-08T10:56:30Z' }, extra) },
+    { json: { id: 'dang', subject: 'Eltern-Match: Danke für dein Profil', from: f(I), to: f('angela94@web.de'), date: '2026-12-08T10:56:35Z', html: gut + ' Hallo Angela' } }];
+  const später = new Date('2026-12-08T11:30:00Z');
+  for (const [fall, extra] of [['HTML + Text', { html, text }], ['nur HTML', { html }], ['nur Klebetext', { text }], ['Klebetext ohne Betreff-Name', { text, subject: 'ELTERN-MATCH Profil' }]]) {
+    const st = {}; const r4 = pruefe(mk(extra), st, später);
+    assert(!/keine gültige E-Mail/.test(r4.alarme.join('\n')), fall + ': kein Fehlalarm zur Adresse – ' + r4.alarme.join(' | '));
+    assert.deepStrictEqual(Object.keys(st.profile), ['angela94@web.de'], fall + ': Adresse sauber gelesen');
+    assert.strictEqual(st.profile['angela94@web.de'].name, 'Angela', fall + ': Name gelesen');
+  }
+  // Echte Tippfehler-Adresse wird weiterhin gemeldet
+  const r5 = pruefe([{ json: { id: 'kaputt', subject: 'Eltern-Match: neues Profil von Bea', from: f(I), to: f(I), date: '2026-12-08T10:00:00Z', html: td('Name', 'Bea') + td('E-Mail', 'bea-at-web.de') } }], {}, später);
+  assert(/Profil „Bea“ hat keine gültige E-Mail-Adresse: bea-at-web\.de/.test(r5.alarme.join('\n')), 'kaputte Adresse gemeldet');
+  console.log('Angela-Tests bestanden.');
+}
+
+// Von Hand geschriebene Antwort (z. B. Irina auf „NEUIGKEITEN JA“) wird nicht als Vorlage geprüft
+{
+  const r6 = pruefe([{ json: { id: 'hand', subject: 'Re: Eltern-Match NEUIGKEITEN JA', from: f(I), to: f('angela94@web.de'), date: '2026-12-08T12:13:13Z',
+    html: '<span class="smart_draft_text">Hallo,<br><br>vielen Dank für deine Nachricht!<br>Irina</span><div class="gmail_quote">…</div>' } }], {}, new Date('2026-12-08T13:30:00Z'));
+  assert.strictEqual(r6.alarme.length + r6.warnungen.length, 0, 'Handantwort ohne Vorlagen-Hinweise: ' + r6.warnungen.join(' | '));
+  console.log('Handantwort-Test bestanden.');
+}
