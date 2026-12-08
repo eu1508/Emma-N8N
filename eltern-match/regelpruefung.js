@@ -92,6 +92,8 @@ function pruefe(nachrichten, state, jetzt) {
       id: j.id, betreff: j.subject || '', von, an: alleAdressen(j.to),
       datum: new Date(j.date || (j.internalDate ? Number(j.internalDate) : jetzt)),
       inhalt: html + '\n' + text, text: text || html.replace(/<[^>]+>/g, ' '), labels: j.labelIds || [],
+      // Von Hand geschriebene Antworten (Re:/AW:, Gmail-Zitat) sind keine Vorlagen-Mails des Workflows
+      manuell: /^\s*(re|aw|wg|fwd?)\s*:/i.test(j.subject || '') || /gmail_quote|smart_draft_text/i.test(html),
     };
   });
 
@@ -124,7 +126,7 @@ function pruefe(nachrichten, state, jetzt) {
   loeschen.forEach(m => { delete state.profile[grundAdresse(m.von)]; });
 
   // 1) RECHT: Pflichtangaben, Werbung nur mit bestätigtem Opt-in
-  ausgehend.forEach(m => {
+  ausgehend.filter(m => !m.manuell).forEach(m => {
     const fehlt = KONFIG.pflicht.filter(r => !r.muster.test(m.inhalt)).map(r => r.text);
     const verstoss = KONFIG.verboten.filter(r => r.muster.test(m.inhalt)).map(r => r.text);
     const empfaenger = m.an.filter(a => a !== KONFIG.absender);

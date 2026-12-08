@@ -63,3 +63,11 @@ console.log('Alle Tests bestanden.');
   assert(/Profil „Bea“ hat keine gültige E-Mail-Adresse: bea-at-web\.de/.test(r5.alarme.join('\n')), 'kaputte Adresse gemeldet');
   console.log('Angela-Tests bestanden.');
 }
+
+// Von Hand geschriebene Antwort (z. B. Irina auf „NEUIGKEITEN JA“) wird nicht als Vorlage geprüft
+{
+  const r6 = pruefe([{ json: { id: 'hand', subject: 'Re: Eltern-Match NEUIGKEITEN JA', from: f(I), to: f('angela94@web.de'), date: '2026-12-08T12:13:13Z',
+    html: '<span class="smart_draft_text">Hallo,<br><br>vielen Dank für deine Nachricht!<br>Irina</span><div class="gmail_quote">…</div>' } }], {}, new Date('2026-12-08T13:30:00Z'));
+  assert.strictEqual(r6.alarme.length + r6.warnungen.length, 0, 'Handantwort ohne Vorlagen-Hinweise: ' + r6.warnungen.join(' | '));
+  console.log('Handantwort-Test bestanden.');
+}
