@@ -51,9 +51,31 @@ function grundAdresse(a) {
   return l + '@' + domain;
 }
 function gueltigeAdresse(a) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(a || ''); }
-function feldAusFormular(text, name) {
-  const m = (text || '').match(new RegExp('^\\s*(?:\\d+\\.\\s*)?' + name + ':\\s*(.+)$', 'im'));
-  return m ? m[1].trim() : '';
+
+// Bekannte Feldnamen der Profil-Mails (Shopify-Formular und interne n8n-Mail „neues Profil von …“)
+const FELDER = ['Name', 'E-Mail', 'Telefon', 'Ich bin', 'Alter der Kinder', 'Alter', 'Situation', 'Wohnort', 'Anzahl Kinder', 'Kinder sind', 'Tagsüber', 'Hobbys', 'Mit Kind am liebsten', 'Typ', 'Themen', 'Möchte kennenlernen', 'Kinder ähnlich alt', 'Sprachen', 'Freie Zeit', 'Treffen', 'Wunsch', 'Einwilligung', 'Status'];
+function entities(s) { return s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); }
+// Liest Formularfelder als { 'e-mail': '…', name: '…' } – egal ob als HTML-Tabelle,
+// als „Name: …“-Zeilen oder als zusammengeklebter Text („NameAngelaE-Mailx@y.deTelefon…“).
+function formularFelder(html, text) {
+  const felder = {};
+  const setze = (k, v) => { k = k.trim().toLowerCase(); v = entities(v).replace(/\s+/g, ' ').trim(); if (k && v && !(k in felder)) felder[k] = v; };
+  // 1) HTML-Tabelle: <td>Feld</td><td>Wert</td>
+  const zeile = /<td[^>]*>([^<]{1,40})<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/gi;
+  let z;
+  while ((z = zeile.exec(html || ''))) setze(entities(z[1]), z[2].replace(/<[^>]+>/g, ' '));
+  // 2) Textzeilen „Feld: Wert“
+  (text || '').split(/\r?\n/).forEach(l => { const t = l.match(/^\s*(?:\d+\.\s*)?([^:]{1,40}):\s*(.+)$/); if (t) setze(t[1], t[2]); });
+  // 3) Zusammengeklebter Text: vor jedem bekannten Feldnamen trennen
+  if (!felder['e-mail']) {
+    const namen = FELDER.slice().sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\-'));
+    const re = new RegExp('(' + namen.join('|') + ')\\s*:?\\s*', 'g');
+    const flach = entities((text || '') + ' ' + (html || '').replace(/<[^>]+>/g, ' '));
+    const teile = [];
+    let t; while ((t = re.exec(flach))) teile.push({ k: t[1], start: t.index, wert: re.lastIndex });
+    teile.forEach((x, i) => setze(x.k, flach.slice(x.wert, i + 1 < teile.length ? teile[i + 1].start : x.wert + 200)));
+  }
+  return felder;
 }
 
 function pruefe(nachrichten, state, jetzt) {
@@ -89,14 +111,13 @@ function pruefe(nachrichten, state, jetzt) {
 
   // Profile aus Formular-Mails
   const profile = formulare.map(m => {
-    // Interne Profil-Mails kommen als HTML-Tabelle: Text hat dann kein „Name: …“ pro Zeile.
-    const klar = m.inhalt.replace(/<\/(td|th|tr|p|div)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
-    const roh = feldAusFormular(m.text, 'E-Mail') || feldAusFormular(klar, 'E-Mail') || '';
-    const adressen = ((roh + ' ' + klar).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi) || []).map(a => a.toLowerCase()).filter(a => a !== KONFIG.absender);
-    const mail = /https?:\/\//i.test(roh) ? roh : (adressen[0] || roh);
-    const name = (m.betreff.match(/neues Profil von\s+(.+)$/i) || [])[1] || feldAusFormular(m.text, 'Name') || feldAusFormular(klar, 'Name');
-    const alter = feldAusFormular(m.text, 'Alter der Kinder') || (klar.match(/Alter der Kinder\s*:?\s*\n?\s*([^\n]+)/i) || [])[1] || '';
-    return { mail: /https?:\/\//i.test(mail) ? mail : mail.toLowerCase(), roh, name: (name || '').trim(), alter: alter.trim(), m };
+    const f = formularFelder(m.inhalt, m.text);
+    const roh = f['e-mail'] || '';
+    // Nur die Adresse selbst, nie angeklebte Feldnamen wie „Telefon…“
+    const treffer = roh.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i);
+    const mail = /https?:\/\//i.test(roh) ? roh : (treffer ? treffer[0] : roh);
+    const name = (m.betreff.match(/neues Profil von\s+(.+)$/i) || [])[1] || f['name'] || '';
+    return { mail: /https?:\/\//i.test(mail) ? mail : mail.toLowerCase(), roh, name: name.trim(), alter: (f['alter der kinder'] || '').trim(), m };
   });
   state.profile = state.profile || {};
   profile.forEach(p => { if (p.mail) state.profile[grundAdresse(p.mail)] = { name: p.name, seit: p.m.datum.toISOString() }; });
