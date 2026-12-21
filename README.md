@@ -6,6 +6,8 @@
 
 ## Grundregeln (feste Entscheidungen des Nutzers)
 
+Vom Nutzer bestätigt am 21.12.2026: keine Morgennachricht aus n8n, Jarvis bleibt in Quarantäne, kein Tagesreport aus n8n.
+
 - **core-os ist die einzige Wahrheit** für Gedächtnis, Aufgaben, Freigaben und die Telegram-Brücke. n8n hat **kein**
   eigenes Gedächtnis und keine eigenen Aufgaben- oder Freigabetabellen.
 - **Genau ein Telegram-Empfänger:** `emma-telegram-worker` (core-os). n8n empfängt kein Telegram.
