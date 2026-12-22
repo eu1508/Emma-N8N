@@ -91,7 +91,7 @@ const tests = {
     const z = lauf(r.stand, [mail(B, 'Re: Eltern-Match', 'Neues Kennenlernen')]); assert.equal(z.stand.profiles[1].status, 'offen'); assert.equal(z.an(B).length, 1);
   },
   'geändertes Profil wird bestätigt, gleiches nicht noch einmal'() {
-    const form = () => mail('shop@example.org', 'Neue Nachricht', 'Name: Anna Neu\nE-Mail: ' + A + '\nFormular: ELTERN-MATCH Profil\n2. Ich bin: Mama\nEinwilligung: Ja, erteilt');
+    const form = () => mail('shop@example.org', 'Neue Nachricht', 'Name: Anna Neu\nE-Mail: ' + A + '\nFormular: ELTERN-MATCH Profil\n2. Ich bin: Mama\n16. Sprachen: Deutsch\nEinwilligung: Ja, erteilt');
     const r = lauf(neuerStand(), [form()]); assert.match(r.an(A)[0].subject, /aktualisiert/); assert.equal(lauf(r.stand, [form()]).an(A).length, 0);
   },
   'dieselbe Telefonnummer wird nie vorgeschlagen'() {
