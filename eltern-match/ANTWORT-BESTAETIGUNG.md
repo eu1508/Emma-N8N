@@ -1,19 +1,26 @@
-# Eltern-Match: Jede Antwort wird bestätigt
+# Eltern-Match: Jede Antwort wird bestätigt, heikle Fälle werden abgefangen
 
 Ergänzt den Workflow „Dalino – Eltern-Match v2“ (`iIDpPxZDmVer3T6s`), Knoten „Abgleich & E-Mails vorbereiten“.
 
-**Ursache:** Der Workflow verschickt nach JA oder SCHREIBEN absichtlich nichts, solange die andere Seite noch nicht geantwortet hat (Kommentar „bewusst keine Zwischen-Mail“).
+**Ursache der fehlenden Bestätigung:** Der Workflow verschickt nach JA oder SCHREIBEN absichtlich nichts, solange die andere Seite offen ist (Kommentar „bewusst keine Zwischen-Mail“).
 
-| Situation | Bisher | Neu |
+| Situation | Bisher (v4.6) | Neu |
 | --- | --- | --- |
 | JA oder SCHREIBEN, andere Seite offen | keine Mail | eine Bestätigung je Auswahl |
+| Eine Seite JA, die andere SCHREIBEN | Kontaktdaten gehen sofort raus (strengere Fassung: nur Team-Hinweis) | erst fragen, dann vorstellen |
 | Antwort auf einen beendeten Vorschlag | keine Mail | einmaliger Hinweis |
-| NEUIGKEITEN JA | keine Mail | einmalige Bestätigung |
-| Antwort von unbekannter Adresse | geht still verloren | Hinweis ans Team |
-| Beide wollen, aber verschieden (nur Fassungen mit Team-Klärung) | nur Team-Hinweis | beide bekommen eine Mail |
-| Nach 14 Tagen, obwohl beide geantwortet haben | „keine Antwort von der anderen Seite“ | zutreffender Text |
+| Freie Nachricht, Wunschtermine | höchstens Team-Hinweis | Eingang bestätigt (max. 1 je 24 Std.), Team-Hinweis |
+| NEUIGKEITEN JA, geändertes Profil, „Neues Kennenlernen“ | teils keine Mail | wird beantwortet |
+| Unbekannte Adresse | geht still verloren | Team-Hinweis |
+| Abwesenheitsnotiz | kann als Antwort oder Löschung zählen | wird übersprungen |
+| „Bitte nicht löschen“ | löscht das Profil | Rückfrage, nichts wird gelöscht |
+| Unzustellbare Adresse | andere Seite wartet 14 Tage | andere Seite wird informiert und neu abgeglichen |
+| Verspätete Zustellung | gilt als unzustellbar | wird ignoriert |
+| Zweimal nicht reagiert | wird immer weiter vorgeschlagen | Pause mit Hinweis, Rückkehr jederzeit |
+| Gleiche Telefonnummer, zweite Adresse | kann sich selbst vorgeschlagen werden | ausgeschlossen |
+| Datenbestand fehlt | fängt von vorn an, alte Mails gehen erneut raus | hält an und meldet Fehler |
 
-NEIN, LÖSCHEN, Vorstellung, Erinnerung nach 3 Tagen und Absage nach 14 Tagen bleiben, wie sie sind. Frühere Antworten werden nicht nachträglich bestätigt.
+Frühere Antworten werden nicht nachträglich bestätigt.
 
 ## Einspielen
 
