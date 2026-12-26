@@ -53,7 +53,7 @@ function grundAdresse(a) {
 function gueltigeAdresse(a) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(a || ''); }
 
 // Bekannte Feldnamen der Profil-Mails (Shopify-Formular und interne n8n-Mail „neues Profil von …“)
-const FELDER = ['Name', 'E-Mail', 'Telefon', 'Ich bin', 'Alter der Kinder', 'Alter', 'Situation', 'Wohnort', 'Anzahl Kinder', 'Kinder sind', 'Tagsüber', 'Hobbys', 'Mit Kind am liebsten', 'Typ', 'Themen', 'Möchte kennenlernen', 'Kinder ähnlich alt', 'Sprachen', 'Freie Zeit', 'Treffen', 'Wunsch', 'Einwilligung', 'Status'];
+const FELDER = ['Name', 'E-Mail', 'Telefon', 'Ich bin', 'Alter der Kinder', 'Alter', 'Situation', 'Wohnort', 'Anzahl Kinder', 'Kinder sind', 'Tagsüber', 'Hobbys', 'Mit Kind am liebsten', 'Typ', 'Themen', 'Möchte kennenlernen', 'Kinder ähnlich alt', 'Sprachen', 'Freie Zeit', 'Treffen', 'Wunsch', 'Einwilligung', 'Status', 'Phone', 'Ueber Mich', 'Über sich', 'Volljaehrigkeit', 'Ländercode', 'Formular'];
 function entities(s) { return s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); }
 // Liest Formularfelder als { 'e-mail': '…', name: '…' } – egal ob als HTML-Tabelle,
 // als „Name: …“-Zeilen oder als zusammengeklebter Text („NameAngelaE-Mailx@y.deTelefon…“).
@@ -169,7 +169,7 @@ function pruefe(nachrichten, state, jetzt) {
 
   // 4) ANTWORTEN: JA/SCHREIBEN/NEIN müssen bestätigt werden
   antworten.forEach(a => {
-    const ok = ausgehend.some(o => o.an.some(x => grundAdresse(x) === grundAdresse(a.von)) && /Danke, wir haben deine Antwort|stellen euch|Vorstellung/i.test(o.betreff + o.text.slice(0, 300)) && o.datum >= a.datum);
+    const ok = ausgehend.some(o => o.an.some(x => grundAdresse(x) === grundAdresse(a.von)) && /Danke, wir haben deine Antwort|Danke für deine Rückmeldung|könnt euch jetzt schreiben|möchtet euch treffen|beide Interesse|Wir suchen weiter|stellen euch|Vorstellung/i.test(o.betreff + o.text.slice(0, 300)) && o.datum >= a.datum);
     const min = (jetzt - a.datum) / 60000;
     if (!ok && min > KONFIG.bestaetigungMinuten && neu('antwort:' + a.id)) warnungen.push(`⏱️ Antwort „${a.betreff}“ von ${a.von} ist seit ${Math.round(min)} Min. unbestätigt.`);
   });

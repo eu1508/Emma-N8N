@@ -71,3 +71,33 @@ console.log('Alle Tests bestanden.');
   assert.strictEqual(r6.alarme.length + r6.warnungen.length, 0, 'Handantwort ohne Vorlagen-Hinweise: ' + r6.warnungen.join(' | '));
   console.log('Handantwort-Test bestanden.');
 }
+
+// Echter Fall vom 26.12.2026 (Daten verfremdet): Profil und „Danke“ kamen pünktlich, der alte Wächter las die Adresse falsch
+{
+  const adr = 'tessa.b@t-online.de';
+  const intern = 'Neues Profil im Eltern-Match:NameTessaE-Mail' + adr + 'Telefon–Ich binMamaAlter35–44';
+  const shopify = 'Formular:\nELTERN-MATCH Profil\n\nText:\nELTERN-MATCH Profil\n2. Ich bin: Mama\n\nName:\nTessa\n\nUeber Mich:\noffen\n\nE-Mail:\n' + adr + '\n\nPhone:\n\nVolljaehrigkeit:\nJa';
+  const danke = { id: 'td', subject: 'Eltern-Match: Danke für dein Profil', from: f(I), to: f(adr), date: '2026-12-26T21:08:32Z', html: gut };
+  const um2301 = new Date('2026-12-26T22:01:00Z');
+  for (const [fall, text] of [['mit Zeilen', shopify], ['zusammengeklebt', shopify.replace(/\n/g, '')]]) {
+    const profil = [
+      { id: 'ts', subject: 'Neue Kundennachricht', from: f('mailer@shopify.com'), to: f(I), date: '2026-12-26T21:08:05Z', text },
+      { id: 'ti', subject: 'Eltern-Match: neues Profil von Tessa', from: f(I), to: f(I), date: '2026-12-26T21:08:30Z', text: intern },
+    ];
+    const st = {}, ok = pruefe([...profil, danke].map(json => ({ json })), st, um2301);
+    assert.deepStrictEqual(ok.alarme.concat(ok.warnungen), [], fall + ': kein Fehlalarm');
+    assert.deepStrictEqual(Object.keys(st.profile), [adr], fall + ': Adresse sauber gelesen');
+    assert(/Tessa hat nach/.test(pruefe(profil.map(json => ({ json })), {}, um2301).alarme.join()), fall + ': fehlendes „Danke“ wird weiter gemeldet');
+  }
+  console.log('Tessa-Test bestanden.');
+}
+
+// Antwort, auf die direkt die Vorstellung folgt, gilt als beantwortet; ohne Mail wird sie gemeldet
+{
+  const antwort = { id: 'ka', subject: 'Eltern-Match SCHREIBEN – lass uns erst schreiben (EM007)', from: f('kevin@example.de'), to: f(I), date: '2026-12-25T21:06:29Z', text: 'Lass uns erst schreiben.' };
+  const vorstellung = { id: 'kv', subject: 'Eltern-Match: Ihr könnt euch jetzt schreiben', from: f(I), to: f('kevin@example.de'), date: '2026-12-25T21:08:31Z', html: gut };
+  const spaeter = new Date('2026-12-25T22:01:00Z');
+  assert.deepStrictEqual(pruefe([{ json: antwort }, { json: vorstellung }], {}, spaeter).warnungen, [], 'Vorstellung zählt als Antwort');
+  assert(/unbestätigt/.test(pruefe([{ json: antwort }], {}, spaeter).warnungen.join()), 'fehlende Antwort wird gemeldet');
+  console.log('Vorstellungs-Test bestanden.');
+}
